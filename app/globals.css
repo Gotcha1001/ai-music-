@@ -1,0 +1,1193 @@
+@import "tailwindcss";
+@import "shadcn/tailwind.css";
+
+/* ==========================================================================
+   SHADCN BASE THEME
+   Maps the CSS variables to Tailwind colour utilities (bg-popover,
+   border-border, bg-card, ...). Without this, dropdowns are transparent and
+   borders fall back to white.
+   ========================================================================== */
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 0.625rem;
+  --background: #ffffff;
+  --foreground: #0a0a0a;
+  --card: #ffffff;
+  --card-foreground: #0a0a0a;
+  --popover: #ffffff;
+  --popover-foreground: #0a0a0a;
+  --primary: #171717;
+  --primary-foreground: #fafafa;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #171717;
+  --muted: #f5f5f5;
+  --muted-foreground: #737373;
+  --accent: #f5f5f5;
+  --accent-foreground: #171717;
+  --destructive: #e7000b;
+  --border: #e5e5e5;
+  --input: #e5e5e5;
+  --ring: #a1a1a1;
+  --sidebar: #fafafa;
+  --sidebar-foreground: #0a0a0a;
+  --sidebar-primary: #171717;
+  --sidebar-primary-foreground: #fafafa;
+  --sidebar-accent: #f5f5f5;
+  --sidebar-accent-foreground: #171717;
+  --sidebar-border: #e5e5e5;
+  --sidebar-ring: #a1a1a1;
+}
+
+/* ==========================================================================
+   SETTINGS: accent colors, rain, text size
+   Paste this at the END of app/globals.css so it wins over the old cyan /
+   fuchsia rules above it.
+   ========================================================================== */
+
+/* Every cyan-* and fuchsia-* Tailwind class now follows the chosen accent.
+   cyan    = the main accent colour
+   fuchsia = the second colour (--accent-alt): the gradient's middle stop, or
+             a lighter tint of the accent for solid colours. */
+@theme inline {
+  --color-cyan-50: color-mix(in oklab, var(--accent-500) 10%, white);
+  --color-cyan-100: color-mix(in oklab, var(--accent-500) 18%, white);
+  --color-cyan-200: color-mix(in oklab, var(--accent-300) 60%, white);
+  --color-cyan-300: var(--accent-300);
+  --color-cyan-400: var(--accent-400);
+  --color-cyan-500: var(--accent-500);
+  --color-cyan-600: var(--accent-600);
+  --color-cyan-700: var(--accent-700);
+  --color-cyan-800: color-mix(in oklab, var(--accent-700) 80%, black);
+  --color-cyan-900: color-mix(in oklab, var(--accent-700) 55%, black);
+  --color-cyan-950: color-mix(in oklab, var(--accent-500) 25%, black);
+
+  --color-fuchsia-200: color-mix(in oklab, var(--accent-alt) 45%, white);
+  --color-fuchsia-300: color-mix(in oklab, var(--accent-alt) 65%, white);
+  --color-fuchsia-400: var(--accent-alt);
+  --color-fuchsia-500: color-mix(in oklab, var(--accent-alt) 85%, black);
+  --color-fuchsia-600: color-mix(in oklab, var(--accent-alt) 70%, black);
+  --color-fuchsia-700: color-mix(in oklab, var(--accent-alt) 55%, black);
+  --color-fuchsia-900: color-mix(in oklab, var(--accent-alt) 35%, black);
+  --color-fuchsia-950: color-mix(in oklab, var(--accent-alt) 20%, black);
+}
+
+/* Accent palettes. AppearanceProvider writes data-accent="<id>" on <html>.
+   Solid accents only set --accent-300..700; gradients also set
+   --accent-from / --accent-via / --accent-to / --accent-alt. */
+:root {
+  --accent-alt: var(--accent-300);
+  --accent-from: var(--accent-400);
+  --accent-via: var(--accent-500);
+  --accent-to: var(--accent-600);
+  --accent-gradient: linear-gradient(
+    135deg,
+    var(--accent-from),
+    var(--accent-via),
+    var(--accent-to)
+  );
+}
+
+[data-accent="neon"] {
+  --accent-300: #67e8f9;
+  --accent-400: #22d3ee;
+  --accent-500: #06b6d4;
+  --accent-600: #0891b2;
+  --accent-700: #0e7490;
+  --accent-from: #22d3ee;
+  --accent-via: #e879f9;
+  --accent-to: #fbbf24;
+  --accent-alt: #e879f9;
+}
+
+[data-accent="emerald"] {
+  --accent-300: #6ee7b7;
+  --accent-400: #34d399;
+  --accent-500: #10b981;
+  --accent-600: #059669;
+  --accent-700: #047857;
+}
+
+[data-accent="cyan"] {
+  --accent-300: #67e8f9;
+  --accent-400: #22d3ee;
+  --accent-500: #06b6d4;
+  --accent-600: #0891b2;
+  --accent-700: #0e7490;
+}
+
+[data-accent="violet"] {
+  --accent-300: #c4b5fd;
+  --accent-400: #a78bfa;
+  --accent-500: #8b5cf6;
+  --accent-600: #7c3aed;
+  --accent-700: #6d28d9;
+}
+
+[data-accent="pink"] {
+  --accent-300: #f9a8d4;
+  --accent-400: #f472b6;
+  --accent-500: #ec4899;
+  --accent-600: #db2777;
+  --accent-700: #be185d;
+}
+
+[data-accent="amber"] {
+  --accent-300: #fcd34d;
+  --accent-400: #fbbf24;
+  --accent-500: #f59e0b;
+  --accent-600: #d97706;
+  --accent-700: #b45309;
+}
+
+[data-accent="blue"] {
+  --accent-300: #93c5fd;
+  --accent-400: #60a5fa;
+  --accent-500: #3b82f6;
+  --accent-600: #2563eb;
+  --accent-700: #1d4ed8;
+}
+
+[data-accent="sunset"] {
+  --accent-300: #fdba9f;
+  --accent-400: #fb8f6b;
+  --accent-500: #f97350;
+  --accent-600: #ea5a35;
+  --accent-700: #c2410c;
+  --accent-from: #f97316;
+  --accent-via: #ec4899;
+  --accent-to: #8b5cf6;
+  --accent-alt: #ec4899;
+}
+
+[data-accent="ocean"] {
+  --accent-300: #7dd3fc;
+  --accent-400: #38bdf8;
+  --accent-500: #0ea5e9;
+  --accent-600: #0284c7;
+  --accent-700: #0369a1;
+  --accent-from: #22d3ee;
+  --accent-via: #3b82f6;
+  --accent-to: #6366f1;
+  --accent-alt: #3b82f6;
+}
+
+[data-accent="aurora"] {
+  --accent-300: #5eead4;
+  --accent-400: #2dd4bf;
+  --accent-500: #14b8a6;
+  --accent-600: #0d9488;
+  --accent-700: #0f766e;
+  --accent-from: #34d399;
+  --accent-via: #22d3ee;
+  --accent-to: #a78bfa;
+  --accent-alt: #22d3ee;
+}
+
+[data-accent="cotton"] {
+  --accent-300: #f0abfc;
+  --accent-400: #e879f9;
+  --accent-500: #d946ef;
+  --accent-600: #c026d3;
+  --accent-700: #a21caf;
+  --accent-from: #f9a8d4;
+  --accent-via: #c4b5fd;
+  --accent-to: #93c5fd;
+  --accent-alt: #c4b5fd;
+}
+
+[data-accent="inferno"] {
+  --accent-300: #fdba74;
+  --accent-400: #fb923c;
+  --accent-500: #f97316;
+  --accent-600: #ea580c;
+  --accent-700: #c2410c;
+  --accent-from: #facc15;
+  --accent-via: #f97316;
+  --accent-to: #ef4444;
+  --accent-alt: #f97316;
+}
+
+[data-accent="forest"] {
+  --accent-300: #86efac;
+  --accent-400: #4ade80;
+  --accent-500: #22c55e;
+  --accent-600: #16a34a;
+  --accent-700: #15803d;
+  --accent-from: #a3e635;
+  --accent-via: #22c55e;
+  --accent-to: #0d9488;
+  --accent-alt: #22c55e;
+}
+
+[data-accent="galaxy"] {
+  --accent-300: #a5b4fc;
+  --accent-400: #818cf8;
+  --accent-500: #6366f1;
+  --accent-600: #4f46e5;
+  --accent-700: #4338ca;
+  --accent-from: #6366f1;
+  --accent-via: #8b5cf6;
+  --accent-to: #d946ef;
+  --accent-alt: #8b5cf6;
+}
+
+[data-accent="rosegold"] {
+  --accent-300: #f5c2b8;
+  --accent-400: #e9a397;
+  --accent-500: #d98a7b;
+  --accent-600: #c06f61;
+  --accent-700: #9f5347;
+  --accent-from: #fbd3c5;
+  --accent-via: #e8a598;
+  --accent-to: #b76e79;
+  --accent-alt: #e8a598;
+}
+
+[data-accent="synthwave"] {
+  --accent-300: #d8b4fe;
+  --accent-400: #c084fc;
+  --accent-500: #a855f7;
+  --accent-600: #9333ea;
+  --accent-700: #7e22ce;
+  --accent-from: #ff2e97;
+  --accent-via: #a855f7;
+  --accent-to: #00e5ff;
+  --accent-alt: #a855f7;
+}
+
+[data-accent="crimson"] {
+  --accent-300: #fca5a5;
+  --accent-400: #f87171;
+  --accent-500: #ef4444;
+  --accent-600: #dc2626;
+  --accent-700: #b91c1c;
+  --accent-from: #ef4444;
+  --accent-via: #be185d;
+  --accent-to: #6d28d9;
+  --accent-alt: #be185d;
+}
+
+/* ---- the cyber skin, re-pointed at the accent ---------------------------- */
+.cyber-beam {
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--accent-from) 33%, transparent),
+    color-mix(in oklab, var(--accent-via) 33%, transparent),
+    color-mix(in oklab, var(--accent-to) 33%, transparent)
+  );
+}
+.cyber-beam::after {
+  filter: drop-shadow(0 0 6px var(--accent-400));
+}
+.cyber-glitch::before {
+  color: var(--accent-400);
+}
+.cyber-glitch::after {
+  color: var(--accent-alt);
+}
+@keyframes cyber-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent-400) 70%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in oklab, var(--accent-400) 0%, transparent);
+  }
+}
+[data-sidebar="sidebar"] {
+  background:
+    radial-gradient(
+      400px 200px at 0% 0%,
+      color-mix(in oklab, var(--accent-from) 14%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      400px 300px at 100% 100%,
+      color-mix(in oklab, var(--accent-alt) 14%, transparent),
+      transparent 70%
+    ),
+    #05060a !important;
+  border-right: 1px solid
+    color-mix(in oklab, var(--accent-400) 35%, transparent);
+  box-shadow: 4px 0 30px -10px
+    color-mix(in oklab, var(--accent-400) 35%, transparent);
+}
+.cyber-nav:hover {
+  background: color-mix(
+    in oklab,
+    var(--accent-400) 10%,
+    transparent
+  ) !important;
+}
+.cyber-nav[data-active="true"] {
+  color: var(--accent-400);
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--accent-400) 22%, transparent),
+    transparent
+  ) !important;
+  box-shadow: inset 3px 0 0 var(--accent-400);
+  text-shadow: 0 0 10px color-mix(in oklab, var(--accent-400) 80%, transparent);
+}
+.cyber-nav[data-active="true"] svg {
+  filter: drop-shadow(0 0 5px var(--accent-400));
+}
+
+/* ---- helpers ------------------------------------------------------------ */
+.accent-gradient-bg {
+  background-image: var(--accent-gradient);
+}
+.accent-gradient-text {
+  background-image: var(--accent-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* Put on any card: accent border + soft glow that follows the accent. */
+.accent-card {
+  border: 1px solid color-mix(in oklab, var(--accent-400) 25%, transparent);
+  box-shadow: 0 0 24px -10px
+    color-mix(in oklab, var(--accent-400) 35%, transparent);
+}
+
+/* ---- "Neon glow" switch off: kill the text glow too --------------------- */
+html[data-glow="off"] [style*="text-shadow"],
+html[data-glow="off"] .cyber-nav[data-active="true"] {
+  text-shadow: none !important;
+}
+
+/* ---- text size. Tailwind sizes are rem-based, so this scales the app ----- */
+html[data-size="small"] {
+  font-size: 14.5px;
+}
+html[data-size="default"] {
+  font-size: 16px;
+}
+html[data-size="large"] {
+  font-size: 18.5px;
+}
+
+/* ---- pure black theme (dark mode) ---------------------------------------
+   Paste at the END of globals.css so it wins over the shadcn defaults. */
+.dark {
+  --background: #000000;
+  --foreground: #fafafa;
+  --card: #05060a; /* same near-black as the sidebar, so cards still read against the page */
+  --card-foreground: #fafafa;
+  --popover: #05060a;
+  --popover-foreground: #fafafa;
+  --primary: #e5e5e5;
+  --primary-foreground: #171717;
+  --secondary: #262626;
+  --secondary-foreground: #fafafa;
+  --muted: #262626;
+  --muted-foreground: #a1a1a1;
+  --accent: #262626;
+  --accent-foreground: #fafafa;
+  --destructive: #ff6467;
+  --border: rgba(255, 255, 255, 0.14);
+  --input: rgba(255, 255, 255, 0.18);
+  --ring: #737373;
+  --sidebar: #000000;
+  --sidebar-foreground: #fafafa;
+  --sidebar-primary: #1447e6;
+  --sidebar-primary-foreground: #fafafa;
+  --sidebar-accent: #262626;
+  --sidebar-accent-foreground: #fafafa;
+  --sidebar-border: rgba(255, 255, 255, 0.14);
+  --sidebar-ring: #737373;
+}
+
+html.dark,
+.dark body {
+  background-color: #000000;
+}
+
+/* ---- clickable things must look clickable (Tailwind v4 resets buttons to
+        cursor:default, so restore the pointer everywhere) ------------------ */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+select:not(:disabled),
+summary,
+label[for],
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled),
+input[type="range"]:not(:disabled) {
+  cursor: pointer;
+}
+button:disabled,
+[role="button"][aria-disabled="true"],
+select:disabled {
+  cursor: not-allowed;
+}
+
+/* Hide the scrollbar but keep scrolling (wheel / touch / keyboard) working. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ==========================================================================
+   CYBERPUNK KIT: reuse these in every place (Dating, Housing, Shops, ...)
+   .cy-panel  big screen container   .cy-card  item card inside a panel
+   .cy-pill   filter / tab chip      .cy-title heading   .cy-label small caps
+   .cy-meter / .cy-meter-fill  neon progress bar
+   Everything follows the accent colour picker.
+   ========================================================================== */
+.cy-panel {
+  position: relative;
+  border: 1px solid color-mix(in oklab, var(--accent-400) 45%, transparent);
+  border-radius: 1rem;
+  background:
+    radial-gradient(
+      600px 220px at 100% 0%,
+      color-mix(in oklab, var(--accent-alt) 10%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--accent-500) 7%, #050810),
+      #03050c
+    );
+  box-shadow:
+    0 0 28px -10px color-mix(in oklab, var(--accent-400) 55%, transparent),
+    inset 0 0 40px -30px var(--accent-400);
+}
+/* neon gradient edge along the top */
+.cy-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 12px auto 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent-gradient);
+  filter: drop-shadow(0 0 6px var(--accent-400));
+  pointer-events: none;
+}
+/* HUD corner brackets */
+.cy-panel::after,
+.cy-card::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  pointer-events: none;
+  opacity: 0.8;
+  background:
+    linear-gradient(var(--accent-400), var(--accent-400)) top left / 14px 2px
+      no-repeat,
+    linear-gradient(var(--accent-400), var(--accent-400)) top left / 2px 14px
+      no-repeat,
+    linear-gradient(var(--accent-400), var(--accent-400)) top right / 14px 2px
+      no-repeat,
+    linear-gradient(var(--accent-400), var(--accent-400)) top right / 2px 14px
+      no-repeat,
+    linear-gradient(var(--accent-400), var(--accent-400)) bottom left / 14px 2px
+      no-repeat,
+    linear-gradient(var(--accent-400), var(--accent-400)) bottom left / 2px 14px
+      no-repeat,
+    linear-gradient(var(--accent-400), var(--accent-400)) bottom right / 14px
+      2px no-repeat,
+    linear-gradient(var(--accent-400), var(--accent-400)) bottom right / 2px
+      14px no-repeat;
+}
+.cy-card::after {
+  inset: 4px;
+  opacity: 0.35;
+  transition: opacity 0.2s;
+}
+.cy-card {
+  position: relative;
+  border: 1px solid color-mix(in oklab, var(--accent-400) 30%, transparent);
+  border-radius: 0.75rem;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      color-mix(in oklab, var(--accent-400) 4%, transparent) 0,
+      color-mix(in oklab, var(--accent-400) 4%, transparent) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(
+      160deg,
+      color-mix(in oklab, var(--accent-500) 10%, #060914),
+      #04060d
+    );
+  transition:
+    transform 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.cy-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-400);
+  box-shadow: 0 0 22px -4px
+    color-mix(in oklab, var(--accent-400) 65%, transparent);
+}
+.cy-card:hover::after {
+  opacity: 1;
+}
+.cy-title {
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-300);
+  text-shadow: 0 0 12px color-mix(in oklab, var(--accent-400) 75%, transparent);
+}
+.cy-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--accent-300) 80%, transparent);
+}
+.cy-pill {
+  cursor: pointer;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in oklab, var(--accent-400) 35%, transparent);
+  background: rgb(0 0 0 / 0.45);
+  padding: 0.35rem 0.9rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--accent-300) 85%, transparent);
+  transition: all 0.2s;
+}
+.cy-pill:hover {
+  border-color: var(--accent-400);
+  color: #fff;
+  box-shadow: 0 0 14px -2px
+    color-mix(in oklab, var(--accent-400) 70%, transparent);
+}
+.cy-pill[data-on="true"] {
+  border-color: var(--accent-300);
+  background: var(--accent-gradient);
+  color: #020617;
+  box-shadow: 0 0 16px -2px
+    color-mix(in oklab, var(--accent-400) 80%, transparent);
+}
+.cy-meter {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.08);
+}
+.cy-meter-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--accent-gradient);
+  box-shadow: 0 0 10px color-mix(in oklab, var(--accent-400) 80%, transparent);
+  transition: width 0.5s;
+}
+html[data-glow="off"] .cy-title {
+  text-shadow: none;
+}
+
+/* ---- Glitch heading (same effect as the home page). Needs data-text="<same text>" ---- */
+.cy-glitch {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+.cy-glitch::before,
+.cy-glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0; /* invisible at rest, only flashes during the glitch */
+  text-shadow: none;
+  mix-blend-mode: screen;
+}
+.cy-glitch::before {
+  color: var(--accent-300);
+  animation: cy-glitch-a 5s infinite steps(1);
+}
+.cy-glitch::after {
+  color: var(--accent-alt);
+  animation: cy-glitch-b 5s infinite steps(1);
+}
+@keyframes cy-glitch-a {
+  0%,
+  90%,
+  100% {
+    opacity: 0;
+    transform: translate(0);
+    clip-path: inset(0 0 0 0);
+  }
+  91% {
+    opacity: 1;
+    transform: translate(-5px, 1px);
+    clip-path: inset(8% 0 58% 0);
+  }
+  93% {
+    opacity: 1;
+    transform: translate(4px, -1px);
+    clip-path: inset(62% 0 6% 0);
+  }
+  96% {
+    opacity: 1;
+    transform: translate(-3px, 0);
+    clip-path: inset(30% 0 42% 0);
+  }
+  98% {
+    opacity: 0;
+  }
+}
+@keyframes cy-glitch-b {
+  0%,
+  88%,
+  100% {
+    opacity: 0;
+    transform: translate(0);
+    clip-path: inset(0 0 0 0);
+  }
+  89% {
+    opacity: 1;
+    transform: translate(5px, -1px);
+    clip-path: inset(50% 0 20% 0);
+  }
+  92% {
+    opacity: 1;
+    transform: translate(-4px, 1px);
+    clip-path: inset(12% 0 64% 0);
+  }
+  95% {
+    opacity: 1;
+    transform: translate(3px, 0);
+    clip-path: inset(70% 0 10% 0);
+  }
+  97% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cy-glitch::before,
+  .cy-glitch::after {
+    animation: none;
+  }
+}
+
+@media print {
+  [data-slot="sidebar"],
+  [data-slot="sidebar-gap"],
+  [data-slot="sidebar-container"],
+  nav,
+  canvas {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+}
+
+/* ==========================================================================
+   GENERATING MODAL ("song forge")   used by app/components/GeneratingModal.tsx
+   Paste at the END of globals.css. Everything follows the accent colour.
+   ========================================================================== */
+
+/* The full-screen layer. Radix renders it in a portal, so it needs its own
+   fixed positioning and a z-index above the sidebar and navbar. */
+.gm-root {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  outline: none;
+  color: var(--foreground, #fafafa);
+  background:
+    radial-gradient(
+      900px 500px at 50% 110%,
+      color-mix(in oklab, var(--accent-alt) 22%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      700px 400px at 50% -10%,
+      color-mix(in oklab, var(--accent-500) 18%, transparent),
+      transparent 70%
+    ),
+    #02030a;
+  animation: gm-fade-in 0.25s ease-out both;
+}
+@keyframes gm-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---- background layers (all decorative, behind the panel) ---------------- */
+.gm-sun {
+  position: absolute;
+  left: 50%;
+  bottom: 6%;
+  width: min(72vmin, 560px);
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--accent-300), var(--accent-alt) 70%);
+  opacity: 0.32;
+  filter: blur(1px);
+  /* retro horizontal slits */
+  -webkit-mask-image: linear-gradient(
+    #000 0 52%,
+    transparent 52% 56%,
+    #000 56% 68%,
+    transparent 68% 73%,
+    #000 73% 83%,
+    transparent 83% 89%,
+    #000 89% 100%
+  );
+  mask-image: linear-gradient(
+    #000 0 52%,
+    transparent 52% 56%,
+    #000 56% 68%,
+    transparent 68% 73%,
+    #000 73% 83%,
+    transparent 83% 89%,
+    #000 89% 100%
+  );
+}
+
+/* gentle colour "breathing" without leaving the chosen accent */
+.gm-trip {
+  animation: gm-trip 6s ease-in-out infinite;
+}
+@keyframes gm-trip {
+  0%,
+  100% {
+    filter: saturate(1) brightness(1);
+  }
+  50% {
+    filter: saturate(1.35) brightness(1.25);
+  }
+}
+
+.gm-grid {
+  position: absolute;
+  left: -25%;
+  right: -25%;
+  bottom: 0;
+  height: 48%;
+  transform: perspective(420px) rotateX(62deg);
+  transform-origin: 50% 100%;
+  background-image:
+    linear-gradient(
+      color-mix(in oklab, var(--accent-400) 55%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--accent-400) 55%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 52px 52px;
+  animation: gm-grid 2.2s linear infinite;
+  -webkit-mask-image: linear-gradient(transparent, #000 75%);
+  mask-image: linear-gradient(transparent, #000 75%);
+  opacity: 0.55;
+}
+@keyframes gm-grid {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 0 52px;
+  }
+}
+
+.gm-floaters {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.gm-float {
+  position: absolute;
+  left: var(--x);
+  bottom: -8%;
+  font-size: var(--size);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--accent-400);
+  text-shadow: 0 0 10px color-mix(in oklab, var(--accent-400) 80%, transparent);
+  opacity: 0;
+  animation: gm-rise var(--dur) linear infinite;
+  animation-delay: var(--delay);
+}
+@keyframes gm-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(0) rotate(0deg);
+  }
+  10%,
+  85% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-115vh) rotate(var(--rot));
+  }
+}
+
+.gm-scan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.22;
+  background: repeating-linear-gradient(
+    0deg,
+    rgb(0 0 0 / 0.55) 0,
+    rgb(0 0 0 / 0.55) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+.gm-sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -140px;
+  height: 140px;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    color-mix(in oklab, var(--accent-400) 16%, transparent) 55%,
+    transparent
+  );
+  animation: gm-sweep 5.5s linear infinite;
+}
+@keyframes gm-sweep {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(calc(100vh + 140px));
+  }
+}
+
+/* ---- centring wrapper + panel ------------------------------------------- */
+.gm-inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  overflow-y: auto;
+}
+.gm-panel {
+  width: min(100%, 34rem);
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding: 1.5rem;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: gm-pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+@keyframes gm-pop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.gm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.gm-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: var(--accent-400);
+  box-shadow: 0 0 8px var(--accent-400);
+  animation: gm-blink 1.2s ease-in-out infinite;
+}
+@keyframes gm-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* ---- the orb ------------------------------------------------------------- */
+.gm-orb {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  margin: 0.25rem auto;
+  display: grid;
+  place-items: center;
+}
+.gm-core {
+  position: relative;
+  z-index: 2;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #020617;
+  background: var(--accent-gradient);
+  box-shadow: 0 0 26px color-mix(in oklab, var(--accent-400) 80%, transparent);
+  animation: gm-beat 1.4s ease-in-out infinite;
+}
+@keyframes gm-beat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+}
+.gm-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+.gm-ring-a {
+  inset: 0;
+  border-top-color: var(--accent-400);
+  border-right-color: var(--accent-400);
+  filter: drop-shadow(0 0 5px var(--accent-400));
+  animation: gm-spin 2.4s linear infinite;
+}
+.gm-ring-b {
+  inset: 10px;
+  border-bottom-color: var(--accent-alt);
+  border-left-color: var(--accent-alt);
+  animation: gm-spin 3.4s linear infinite reverse;
+}
+.gm-ring-c {
+  inset: 20px;
+  border: 1px dashed color-mix(in oklab, var(--accent-300) 55%, transparent);
+  animation: gm-spin 9s linear infinite;
+}
+@keyframes gm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.gm-ripple {
+  position: absolute;
+  inset: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--accent-400);
+  opacity: 0;
+  animation: gm-ripple 2.4s ease-out infinite;
+}
+@keyframes gm-ripple {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+/* ---- text ---------------------------------------------------------------- */
+.gm-title {
+  align-self: center;
+  margin: 0;
+  text-align: center;
+  font-size: clamp(1.35rem, 4.5vw, 1.9rem);
+}
+.gm-topic {
+  margin: 0;
+  text-align: center;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--muted-foreground, #a1a1a1);
+}
+
+.gm-term {
+  min-height: 5.6rem;
+  padding: 0.75rem 1rem;
+  text-align: left;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  line-height: 1.7;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in oklab, var(--accent-400) 25%, transparent);
+  background: rgb(0 0 0 / 0.45);
+}
+.gm-term p {
+  margin: 0;
+}
+.gm-old {
+  opacity: 0.5;
+}
+.gm-ok {
+  color: var(--accent-300);
+}
+.gm-arrow {
+  color: var(--accent-alt);
+}
+
+/* typewriter: --chars is set inline to the string length */
+.gm-type {
+  display: inline-block;
+  max-width: calc(100% - 3ch);
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+  animation: gm-typing 1.1s steps(var(--chars)) both;
+}
+@keyframes gm-typing {
+  from {
+    width: 0;
+  }
+  to {
+    width: calc(var(--chars) * 1ch);
+  }
+}
+.gm-caret {
+  display: inline-block;
+  width: 0.55ch;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: var(--accent-400);
+  animation: gm-blink 0.9s steps(1) infinite;
+}
+
+/* ---- equaliser bars ------------------------------------------------------ */
+.gm-eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 44px;
+}
+.gm-eq i {
+  flex: 1;
+  height: 100%;
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(180deg, var(--accent-300), var(--accent-alt) 90%);
+  opacity: 0.85;
+  transform-origin: bottom;
+  animation: gm-eq var(--s, 0.8s) ease-in-out infinite alternate;
+  animation-delay: var(--d, 0s);
+}
+@keyframes gm-eq {
+  from {
+    transform: scaleY(0.12);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* ---- progress + footer --------------------------------------------------- */
+.gm-meter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.4rem;
+}
+.gm-fill {
+  position: relative;
+  overflow: hidden;
+}
+.gm-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(255 255 255 / 0.45),
+    transparent
+  );
+  transform: translateX(-100%);
+  animation: gm-shimmer 1.8s ease-in-out infinite;
+}
+@keyframes gm-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+.gm-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.gm-foot p {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted-foreground, #a1a1a1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gm-root *,
+  .gm-root *::before,
+  .gm-root *::after {
+    animation: none !important;
+  }
+  .gm-type {
+    width: auto;
+  }
+}
