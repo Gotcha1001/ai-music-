@@ -791,7 +791,7 @@ export function SoundtrackStudio() {
                   : `${Math.round(settings.horrorFx * 100)}%`
               }
             />
-            <div className="grid gap-2 sm:grid-cols-4">
+            <div className="grid gap-2 sm:grid-cols-3">
               {HORROR_FX.map((f) => {
                 const on = settings.horrorFxSounds.includes(f.id);
                 return (
