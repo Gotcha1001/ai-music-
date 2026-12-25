@@ -32,6 +32,10 @@ import { planBass } from "@/lib/soundtrackBassPlan";
 import { guitarSwell, planGuitarDrive } from "@/lib/soundtrackGuitarDrive";
 import { buildHorror } from "@/lib/soundtrackHorror";
 import {
+  loadHorrorSamples,
+  type HorrorSamples,
+} from "@/lib/soundtrackHorrorFx";
+import {
   inGuitarEpisode,
   makeRiff,
   pcInto,
@@ -2262,6 +2266,7 @@ export function buildGraph(
   score: Score,
   solo?: LayerId,
   clips: SpeechClip[] = [],
+  samples: HorrorSamples = {},
 ): void {
   const m = buildMaster(ctx, s, score);
   // the whispered words become audio buffers on this context, and each one also gets a
@@ -2309,7 +2314,7 @@ export function buildGraph(
   // the optional play-along drum beat: with it off, nothing is added to the graph
   if (s.beat && !solo) buildBeat(ctx, s, score, m);
   // the optional horror build-ups: with horror at 0 there are none, and nothing is added
-  if (s.horror > 0.01 && !solo) buildHorror(ctx, s, score, m);
+  if (s.horror > 0.01 && !solo) buildHorror(ctx, s, score, m, samples);
   // the clear, haunting voices in the vacuum of the build-up (they need the voices layer)
   if (
     s.horror > 0.01 &&
@@ -2382,7 +2387,12 @@ export async function renderSoundtrack(
 
   await nextFrame(); // let the UI paint before the heavy synchronous part
   onProgress?.(0.06, "Building the sound");
-  buildGraph(ctx, settings, score, solo, clips);
+  // the recorded scene sounds (only when they are wanted)
+  const samples =
+    settings.horror > 0.01 && settings.horrorFx > 0.01 && !solo
+      ? await loadHorrorSamples(ctx)
+      : {};
+  buildGraph(ctx, settings, score, solo, clips, samples);
 
   await nextFrame();
   onProgress?.(0.12, "Rendering");

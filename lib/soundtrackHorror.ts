@@ -65,7 +65,7 @@ import {
   ping,
   type Ctx,
 } from "@/lib/soundtrackSynth";
-import { playHorrorFx } from "@/lib/soundtrackHorrorFx";
+import { playHorrorFx, type HorrorSamples } from "@/lib/soundtrackHorrorFx";
 
 /** Calibration of the whole horror layer against the music, in dB. */
 export const HORROR_CAL_DB = -12;
@@ -690,6 +690,7 @@ export function buildHorror(
   s: SoundtrackSettings,
   score: Score,
   m: HorrorSends,
+  samples: HorrorSamples = {},
 ): void {
   const rng = makeRng(`${s.seed}:horror`);
   const level = (0.3 + 0.7 * s.horror) * dbToGain(HORROR_CAL_DB);
@@ -708,9 +709,8 @@ export function buildHorror(
     const fx = gainNode(ctx, s.horrorFx * 0.5);
     fx.connect(shaperNode(ctx, tanhCurve(1.3))).connect(ctx.destination);
     fx.connect(gainNode(ctx, 0.35 * m.sendScale)).connect(m.revIn);
-    const fxRng = makeRng(`${s.seed}:fx`);
     for (const b of score.buildups)
-      playHorrorFx(ctx, fx, b, score.beat, s.horrorFxSounds, fxRng);
+      playHorrorFx(ctx, fx, b, s.horrorFxSounds, samples);
   }
   // the soundscape around it, from its own random stream so it never changes the build-up
   scape({ ...c, rng: makeRng(`${s.seed}:scape`) });

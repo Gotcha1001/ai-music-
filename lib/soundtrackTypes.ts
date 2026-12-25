@@ -1119,14 +1119,13 @@ export type KeptSettings = Pick<
 >;
 
 export const HORROR_FX = [
-  {
-    id: "footsteps",
-    label: "Footsteps",
-    blurb: "Closer and faster, then they stop",
-  },
-  { id: "door", label: "Doors", blurb: "Creaking open, slamming on the hit" },
-  { id: "fire", label: "Fire", blurb: "Crackles up, bursts on the hit" },
   { id: "baby", label: "Baby crying", blurb: "Only after the silence" },
+  {
+    id: "laugh",
+    label: "Laughing",
+    blurb: "In the build-up and after the hit",
+  },
+  { id: "scream", label: "Scream", blurb: "Breaks the silence on the hit" },
 ] as const;
 export type HorrorFxId = (typeof HORROR_FX)[number]["id"];
 const ALL_FX: HorrorFxId[] = HORROR_FX.map((f) => f.id);
