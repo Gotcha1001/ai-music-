@@ -141,17 +141,17 @@ export function playHorrorFx(
 
   // a laugh half-way up the build-up, another after the baby's first cry
   if (on("laugh")) {
-    play(ctx, out, samples.laugh, {
+    play(ctx, haunted(ctx, out), samples.laugh, {
       t: b.start + 0.5 * T,
       max: 6,
-      vel: 0.85,
+      vel: 0.65,
       pan: -0.7,
       fadeIn: 0.2,
     });
-    play(ctx, out, samples.laugh, {
+    play(ctx, haunted(ctx, out), samples.laugh, {
       t: b.hit + 6.8,
       max: 6,
-      vel: 0.9,
+      vel: 0.7,
       pan: 0.5,
     });
   }
@@ -168,14 +168,14 @@ export function playHorrorFx(
     play(ctx, out, samples.baby, {
       t: b.hit + 2.5,
       max: 4,
-      vel: 0.7,
+      vel: 0.52,
       pan: 0.25,
       fadeIn: 0.2,
     });
     play(ctx, out, samples.baby, {
       t: b.hit + 8,
       max: 4,
-      vel: 0.3,
+      vel: 0.22,
       pan: -0.7,
       fadeIn: 0.2,
     });
