@@ -516,36 +516,33 @@ function rollSteps(from: number, to: number, g: number): RollStep[] {
   return out.filter((s) => s.pos >= 0);
 }
 
-/** How many beats the drum roll of a horror build-up lasts: about five seconds, 4 to 8 beats. */
-function horrorRollBeats(beat: number): number {
-  return clamp(Math.round(5 / beat), 4, 8);
-}
+/** The horror drum roll is always three bars: 1 single, 1 double, 1 at the fastest speed. */
+const HORROR_ROLL_BEATS = 12;
 
 /**
- * The drums of a horror build-up: a SHORT roll counted back from `v`, the step where the
- * vacuum starts. The old roll ran for many beats at one steady speed with a kick on every
- * beat, which was monotonous. This one is brief and always speeds up: quarter notes, then
- * eighths, then sixteenths for the last one or two beats, so there is a clear acceleration
- * and then, at `v`, nothing. `thumpUntil` is where the kick stops (it only taps every second
- * beat while the roll is slow): the snare roll carries the rest alone.
+ * The drums of a horror build-up: a roll counted back from `v`, the step where the vacuum
+ * starts. One bar of quarter notes, one of eighths, one of sixteenths, and then, at `v`,
+ * nothing. `thumpUntil` is where the kick stops: the snare carries the rest alone.
  */
-function horrorRoll(
-  v: number,
-  beats: number,
-): { steps: RollStep[]; from: number; thumpUntil: number } {
-  const q = Math.ceil(beats * 0.5);
-  const e = Math.floor(beats * 0.3);
-  const from = Math.max(0, v - beats * 4);
-  const eighths = from + q * 4;
-  const sixteenths = eighths + e * 4;
+function horrorRoll(v: number): {
+  steps: RollStep[];
+  from: number;
+  thumpUntil: number;
+} {
+  const start = v - HORROR_ROLL_BEATS * 4;
+  const double = start + 16;
+  const fast = start + 32;
   const steps: RollStep[] = [];
-  for (let pos = from; pos < eighths - 1e-6; pos += 4)
+  for (let pos = start; pos < double - 1e-6; pos += 4)
     steps.push({ pos, sub: 1 });
-  for (let pos = eighths; pos < sixteenths - 1e-6; pos += 2)
+  for (let pos = double; pos < fast - 1e-6; pos += 2)
     steps.push({ pos, sub: 2 });
-  for (let pos = sixteenths; pos < v - 1e-6; pos += 1)
-    steps.push({ pos, sub: 4 });
-  return { steps, from, thumpUntil: eighths };
+  for (let pos = fast; pos < v - 1e-6; pos += 1) steps.push({ pos, sub: 4 });
+  return {
+    steps: steps.filter((x) => x.pos >= 0),
+    from: Math.max(0, start),
+    thumpUntil: double,
+  };
 }
 
 /**
@@ -663,7 +660,7 @@ export function planBeat(
       const g0 = Math.round(bu0.hit / stepSec / 4) * 4;
       const rollFrom = Math.max(
         0,
-        g0 - bu0.vacuumBeats * 4 - horrorRollBeats(score.beat) * 4,
+        g0 - bu0.vacuumBeats * 4 - HORROR_ROLL_BEATS * 4,
       );
       const rollBar = Math.floor(rollFrom / 16);
       // The arc has already climbed and then held a high level for a long time before the
@@ -766,9 +763,7 @@ export function planBeat(
       // In a horror build-up the drums come in late, for a SHORT roll of about five seconds
       // that speeds up by exact steps and then stops dead where the vacuum starts. A long roll
       // at one steady speed was monotonous; a short one that stops has more impact.
-      const horrorBuild = bu
-        ? horrorRoll(g - gap, horrorRollBeats(score.beat))
-        : null;
+      const horrorBuild = bu ? horrorRoll(g - gap) : null;
       if (horrorBuild) R = g - horrorBuild.from;
       R = Math.min(R, g);
       for (let i = g - R; i <= g; i++) mute[i] = 1;
@@ -846,7 +841,7 @@ export function planBeat(
           pos: st.pos,
           voice: "snare",
           vel: horrorBuild
-            ? lerp(0.28, 1.1, Math.pow(f, 1.25)) *
+            ? lerp(0.5, 1.1, Math.pow(f, 1.25)) *
               mood *
               (lastHit ? 1 : rollAccent(st.pos))
             : lerp(0.4, 1, Math.pow(f, 0.85)) * mood * rollAccent(st.pos),
