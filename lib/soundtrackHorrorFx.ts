@@ -87,6 +87,47 @@ function play(
   src.stop(o.t + dur);
 }
 
+/* The laugh's echo and reverb. Raise these for more of each. */
+const SCREAM_DRY = 0.65;
+const SCREAM_DELAY = 0.38; // seconds between repeats
+const SCREAM_FEEDBACK = 0.5; // 0..0.8: how many repeats
+const SCREAM_ECHO = 0.55;
+const SCREAM_REVERB = 0.9;
+
+/** An input that sends what it gets through a darkening delay and a big hall. */
+function haunted(ctx: Ctx, out: AudioNode): AudioNode {
+  const input = gainNode(ctx, 1);
+  input.connect(gainNode(ctx, SCREAM_DRY)).connect(out);
+
+  const delay = ctx.createDelay(1);
+  delay.delayTime.value = SCREAM_DELAY;
+  const tone = ctx.createBiquadFilter();
+  tone.type = "lowpass";
+  tone.frequency.value = 2600;
+  input.connect(delay).connect(tone);
+  tone.connect(gainNode(ctx, SCREAM_FEEDBACK)).connect(delay);
+  tone.connect(gainNode(ctx, SCREAM_ECHO)).connect(out);
+
+  // the hall: 3.5 s of decaying noise (seeded, so every render sounds the same)
+  const length = Math.floor(ctx.sampleRate * 3.5);
+  const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+  let seed = 1;
+  for (let c = 0; c < 2; c++) {
+    const data = impulse.getChannelData(c);
+    for (let i = 0; i < length; i++) {
+      seed = (seed * 16807) % 2147483647;
+      data[i] = ((seed / 2147483647) * 2 - 1) * Math.pow(1 - i / length, 3);
+    }
+  }
+  const hall = ctx.createConvolver();
+  hall.buffer = impulse;
+  const wet = gainNode(ctx, SCREAM_REVERB);
+  input.connect(hall);
+  tone.connect(hall); // the echoes ring in the hall too
+  hall.connect(wet).connect(out);
+  return input;
+}
+
 /** Place the chosen sounds around the build-up. */
 export function playHorrorFx(
   ctx: Ctx,
@@ -116,7 +157,7 @@ export function playHorrorFx(
   }
   // the scream tears through the end of the silence, just ahead of the hit
   if (on("scream"))
-    play(ctx, out, samples.scream, {
+    play(ctx, haunted(ctx, out), samples.scream, {
       t: Math.max(0, b.hit - 1.6),
       max: 5,
       vel: 1.4,
