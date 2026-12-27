@@ -431,6 +431,8 @@ export interface BeatHit {
    * up and brightens it as it climbs. Left out for an ordinary groove snare.
    */
   tune?: number;
+  /** Toms and crashes only: use the acoustic kit sound, not the industrial metal one. */
+  natural?: boolean;
 }
 
 export interface BeatBar {
@@ -544,6 +546,22 @@ function horrorRoll(v: number): {
     thumpUntil: double,
   };
 }
+
+/**
+ * The horror roll as a drummer would play it: three bars of sixteenths, one string each.
+ * S snare, s soft ghost snare, H high tom, M mid tom, F floor tom, K kick, C crash.
+ * Bar 1 is a sparse question and answer, bar 2 walks round the kit, bar 3 pours down it
+ * and ends in flams (two drums at once).
+ */
+const FILL_LINES: ReadonlyArray<ReadonlyArray<string>> = [
+  // the hands
+  ["....S.Hs..MMS.F.", "S.sHH.MMS.HHMMFF", "SSHHSSMMHHMMSSSS"],
+  // the second hand, for the flams
+  ["................", "................", "............FFFH"],
+  // feet and cymbals
+  ["K.......K.....K.", "K...K...K...K...", "K...K...K.KKK.KK"],
+  ["................", "C...............", "C.......C......."],
+];
 
 /**
  * How hard a roll snare is hit. The downbeat of each pulse is the strongest, the
@@ -772,13 +790,70 @@ export function planBeat(
       const barBefore = Math.floor((g - 1) / 16);
       if (barBefore >= 0 && barBefore !== bi) bars[barBefore].impact = true;
       const mood = moodOf(bi);
+      // a horror build-up is played as a drum fill (below); other peaks get the roll
       const build = (
-        horrorBuild
-          ? horrorBuild.steps
-          : rollSteps(g - R, g - gap, rc ? g - gap : g)
-      ).filter((x) =>
-        horrorBuild ? x.pos < g - gap - 1e-6 : x.pos < g - gap + 1e-6,
-      );
+        horrorBuild ? [] : rollSteps(g - R, g - gap, rc ? g - gap : g)
+      ).filter((x) => x.pos < g - gap + 1e-6);
+      if (horrorBuild) {
+        const human = makeRng(`${s.seed}:beat:fill`);
+        const start = g - gap - HORROR_ROLL_BEATS * 4;
+        for (const line of FILL_LINES)
+          line
+            .join("")
+            .split("")
+            .forEach((c, i) => {
+              const pos = start + i;
+              if (c === "." || pos < 0) return;
+              const f = i / (HORROR_ROLL_BEATS * 4 - 1);
+              // a crescendo, leaning on the beats, never two hits exactly alike
+              const accent = i % 4 === 0 ? 1 : i % 2 === 0 ? 0.85 : 0.72;
+              const vel =
+                lerp(0.45, 1.1, Math.pow(f, 1.2)) *
+                mood *
+                accent *
+                (1 + (human.next() - 0.5) * 0.18);
+              const at = Math.max(0, pos + (human.next() - 0.5) * 0.14);
+              if (c === "S" || c === "s")
+                push({
+                  pos: at,
+                  voice: "snare",
+                  vel: vel * (c === "s" ? 0.4 : 1),
+                  heavy: climax * f * 0.5,
+                  pan: -0.08,
+                  tune: f * 0.35,
+                });
+              else if (c === "K")
+                push({
+                  pos: at,
+                  voice: "kick",
+                  vel: 0.9 * vel,
+                  heavy: climax * f * 0.5,
+                  pan: 0,
+                });
+              else if (c === "C")
+                push({
+                  pos: at,
+                  voice: "crash",
+                  vel: 0.55 + 0.4 * f,
+                  heavy: 0,
+                  pan: i % 32 === 0 ? -0.45 : 0.45,
+                  ring: 1.8,
+                  natural: true,
+                });
+              else
+                push({
+                  pos: at,
+                  voice: "tom",
+                  vel,
+                  heavy: climax * f * 0.5,
+                  // high tom on the left, floor tom on the right, as the drummer sits
+                  pan: c === "H" ? -0.4 : c === "M" ? 0.05 : 0.45,
+                  hz: midiToHz(tomBase + (c === "H" ? 17 : c === "M" ? 12 : 5)),
+                  tune: f,
+                  natural: true,
+                });
+            });
+      }
       const firstPos = build.length ? build[0].pos : g - R;
       const lastPos = build.length ? build[build.length - 1].pos : g;
       build.forEach((st, k) => {
@@ -867,9 +942,8 @@ export function planBeat(
         });
       // (in a horror roll the kick taps every second beat and stops when the eighths start,
       // so the snare roll is the only thing that keeps rising)
-      const thumpEnd = horrorBuild
-        ? horrorBuild.thumpUntil - 1e-6
-        : g - Math.max(4, gap);
+      // (the horror fill has its own kicks)
+      const thumpEnd = horrorBuild ? g - R - 1 : g - Math.max(4, gap);
       for (let pos = g - R; pos <= thumpEnd; pos += horrorBuild ? 8 : 4)
         if (!gasped(pos) && rc?.kind !== "kicks")
           push({ pos, voice: "kick", vel: 0.85 * mood, heavy: 0, pan: 0 });
