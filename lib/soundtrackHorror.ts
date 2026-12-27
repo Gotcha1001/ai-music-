@@ -710,7 +710,15 @@ export function buildHorror(
     fx.connect(shaperNode(ctx, tanhCurve(1.3))).connect(ctx.destination);
     fx.connect(gainNode(ctx, 0.35 * m.sendScale)).connect(m.revIn);
     for (const b of score.buildups)
-      playHorrorFx(ctx, fx, b, s.horrorFxSounds, samples);
+      playHorrorFx(
+        ctx,
+        fx,
+        b,
+        s.horrorFxSounds,
+        samples,
+        score.beat,
+        score.duration,
+      );
   }
   // the soundscape around it, from its own random stream so it never changes the build-up
   scape({ ...c, rng: makeRng(`${s.seed}:scape`) });
