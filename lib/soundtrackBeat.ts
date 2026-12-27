@@ -119,6 +119,65 @@ function pipeTom(
     .connect(amp);
 }
 
+/** An acoustic tom: the stick, the head dropping in pitch, and the shell ringing. */
+function kitTom(
+  ctx: Ctx,
+  out: AudioNode,
+  o: { t: number; vel: number; hz: number; pan: number },
+  rng: Rng,
+): void {
+  const ring = clamp(60 / o.hz, 0.3, 0.75);
+  const pan = panNode(ctx, o.pan);
+  pan.connect(out);
+  for (const [ratio, level, len] of [
+    [1, 1, ring],
+    [1.58, 0.35, ring * 0.5],
+  ]) {
+    const amp = gainNode(ctx, 0);
+    percussiveEnv(amp.gain, o.t, o.vel * level, len, 0.002);
+    const os = oscNode(ctx, "sine", o.hz * ratio);
+    os.frequency.setValueAtTime(o.hz * ratio * 1.45, o.t);
+    os.frequency.exponentialRampToValueAtTime(o.hz * ratio, o.t + 0.06);
+    os.connect(amp).connect(pan);
+    os.start(o.t);
+    os.stop(o.t + len + 0.05);
+  }
+  for (const [hz, level, len] of [
+    [3200, 0.5, 0.02],
+    [450, 0.6, 0.11],
+  ]) {
+    const g = gainNode(ctx, 0);
+    percussiveEnv(g.gain, o.t, o.vel * level, len, 0.001);
+    noiseSource(ctx, "white", o.t, len + 0.03, rng)
+      .connect(filterNode(ctx, "bandpass", hz, 0.9))
+      .connect(g)
+      .connect(pan);
+  }
+}
+
+/** An acoustic crash cymbal: a splash of bright noise over a longer shimmer. */
+function kitCrash(
+  ctx: Ctx,
+  out: AudioNode,
+  o: { t: number; vel: number; ring: number; pan: number },
+  rng: Rng,
+): void {
+  const pan = panNode(ctx, o.pan);
+  pan.connect(out);
+  for (const [type, hz, level, len] of [
+    ["highpass", 3200, 0.7, o.ring],
+    ["bandpass", 7500, 1, o.ring * 0.6],
+    ["bandpass", 2400, 0.6, 0.25],
+  ] as Array<[BiquadFilterType, number, number, number]>) {
+    const g = gainNode(ctx, 0);
+    percussiveEnv(g.gain, o.t, o.vel * level, len, 0.004);
+    noiseSource(ctx, "white", o.t, len + 0.05, rng)
+      .connect(filterNode(ctx, type, hz, 0.7))
+      .connect(g)
+      .connect(pan);
+  }
+}
+
 /** A short clank of metal: a few inharmonic partials plus a dry snap of noise. */
 function metalClank(
   ctx: Ctx,
@@ -519,6 +578,15 @@ function renderHits(
         );
         break;
       case "tom":
+        if (h.natural) {
+          kitTom(
+            ctx,
+            tomBus,
+            { t, vel: h.vel * 0.5, hz: h.hz ?? 110, pan: h.pan },
+            rng,
+          );
+          break;
+        }
         pipeTom(
           ctx,
           tomBus,
@@ -541,6 +609,15 @@ function renderHits(
         steamHiss(ctx, hissBus, { t, vel: h.vel * 0.45, pan: h.pan }, rng);
         break;
       case "crash":
+        if (h.natural) {
+          kitCrash(
+            ctx,
+            crashBus,
+            { t, vel: h.vel * 0.35, ring: h.ring ?? 1.8, pan: h.pan },
+            rng,
+          );
+          break;
+        }
         crashMetal(
           ctx,
           crashBus,
