@@ -128,6 +128,26 @@ function haunted(ctx: Ctx, out: AudioNode): AudioNode {
   return input;
 }
 
+/** One clock tick: a dry click with a tiny wooden ring. Every other one is the lower "tock". */
+function clockTick(ctx: Ctx, out: AudioNode, t: number, tock: boolean): void {
+  const hz = tock ? 1700 : 2500;
+  for (const [ratio, level, len] of [
+    [1, 0.5, 0.05],
+    [2.76, 0.25, 0.015],
+    [0.34, 0.3, 0.03],
+  ]) {
+    const g = gainNode(ctx, 0);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(level, t + 0.001);
+    g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    const o = ctx.createOscillator();
+    o.frequency.value = hz * ratio;
+    o.connect(g).connect(out);
+    o.start(t);
+    o.stop(t + len + 0.01);
+  }
+}
+
 /** Place the chosen sounds around the build-up. */
 export function playHorrorFx(
   ctx: Ctx,
@@ -135,6 +155,8 @@ export function playHorrorFx(
   b: Buildup,
   sounds: ReadonlyArray<HorrorFxId>,
   samples: HorrorSamples,
+  beat: number,
+  until: number,
 ): void {
   const on = (id: HorrorFxId) => sounds.includes(id);
   const T = b.hit - b.start;
@@ -163,6 +185,13 @@ export function playHorrorFx(
       vel: 1.4,
       pan: 0,
     });
+  // a clock starts half way through the silence and keeps the beat to the end
+  if (on("clock")) {
+    const half = (b.hit - (b.vacuumBeats * beat) / 2) / beat;
+    // counted from the start of the piece, the same grid the drums play on
+    for (let k = Math.ceil(half - 1e-6); k * beat < until; k++)
+      clockTick(ctx, out, k * beat, k % 2 === 1);
+  }
   // only after the silence: once the hit has rung out
   if (on("baby")) {
     play(ctx, out, samples.baby, {
