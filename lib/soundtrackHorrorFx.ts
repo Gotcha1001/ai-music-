@@ -16,7 +16,10 @@ export interface Sample {
   /** Gain that brings the file's loudest point to full scale. */
   norm: number;
 }
-export type HorrorSamples = Partial<Record<SampleName, Sample>>;
+export type HorrorSamples = Partial<Record<SampleName, Sample>> & {
+  /** The spoken words of the piece, for the warped voice. */
+  speech?: AudioBuffer[];
+};
 
 /** Fetch and decode the recordings. A missing file is skipped with a console warning. */
 export async function loadHorrorSamples(ctx: Ctx): Promise<HorrorSamples> {
@@ -95,12 +98,12 @@ const SCREAM_ECHO = 0.55;
 const SCREAM_REVERB = 0.9;
 
 /** An input that sends what it gets through a darkening delay and a big hall. */
-function haunted(ctx: Ctx, out: AudioNode): AudioNode {
+function haunted(ctx: Ctx, out: AudioNode, echoTime = SCREAM_DELAY): AudioNode {
   const input = gainNode(ctx, 1);
   input.connect(gainNode(ctx, SCREAM_DRY)).connect(out);
 
   const delay = ctx.createDelay(1);
-  delay.delayTime.value = SCREAM_DELAY;
+  delay.delayTime.value = Math.min(0.99, echoTime);
   const tone = ctx.createBiquadFilter();
   tone.type = "lowpass";
   tone.frequency.value = 2600;
@@ -128,6 +131,9 @@ function haunted(ctx: Ctx, out: AudioNode): AudioNode {
   return input;
 }
 
+const CLOCK_SECONDS = 8; // how long before the end of the music the clock starts
+const CLOCK_AFTER = 3; // how long it keeps ticking once the music has finished
+
 /** One clock tick: a dry click with a tiny wooden ring. Every other one is the lower "tock". */
 function clockTick(ctx: Ctx, out: AudioNode, t: number, tock: boolean): void {
   const hz = tock ? 1700 : 2500;
@@ -145,6 +151,59 @@ function clockTick(ctx: Ctx, out: AudioNode, t: number, tock: boolean): void {
     o.connect(g).connect(out);
     o.start(t);
     o.stop(t + len + 0.01);
+  }
+}
+
+const TAPE_LEVEL = 0.8; // how loud the warped voice is
+const TAPE_SECONDS = 9;
+
+/**
+ * The track's spoken words on a stretched tape: each one slower and lower than the last,
+ * sagging as it goes, with a wobble, some saturation and the top end muffled.
+ */
+function warpedTalk(
+  ctx: Ctx,
+  out: AudioNode,
+  t: number,
+  words: AudioBuffer[],
+): void {
+  if (words.length === 0) return;
+  const curve = new Float32Array(1024);
+  for (let i = 0; i < curve.length; i++)
+    curve[i] = Math.tanh(2.5 * ((i / (curve.length - 1)) * 2 - 1));
+  const dirt = ctx.createWaveShaper();
+  dirt.curve = curve;
+  const muffle = ctx.createBiquadFilter();
+  muffle.type = "lowpass";
+  muffle.frequency.setValueAtTime(2800, t);
+  muffle.frequency.exponentialRampToValueAtTime(900, t + TAPE_SECONDS);
+  dirt
+    .connect(muffle)
+    .connect(gainNode(ctx, TAPE_LEVEL))
+    .connect(haunted(ctx, out));
+
+  let x = t;
+  for (let k = 0; k < 40 && x < t + TAPE_SECONDS; k++) {
+    const buffer = words[k % words.length];
+    // the tape drags further the longer it runs
+    const rate = 0.7 - 0.35 * ((x - t) / TAPE_SECONDS);
+    const dur = buffer.duration / (rate * 0.85);
+    let peak = 0.05;
+    for (const v of buffer.getChannelData(0))
+      peak = Math.max(peak, Math.abs(v));
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.playbackRate.setValueAtTime(rate, x);
+    src.playbackRate.linearRampToValueAtTime(rate * 0.7, x + dur);
+    const wow = ctx.createOscillator();
+    wow.frequency.value = 2.3;
+    wow.connect(gainNode(ctx, rate * 0.12)).connect(src.playbackRate);
+    src.connect(gainNode(ctx, 1 / peak)).connect(dirt);
+    src.start(x);
+    wow.start(x);
+    wow.stop(x + dur * 1.3);
+    x += dur + 0.12;
   }
 }
 
@@ -185,12 +244,14 @@ export function playHorrorFx(
       vel: 1.4,
       pan: 0,
     });
-  // a clock starts half way through the silence and keeps the beat to the end
-  if (on("clock")) {
-    const half = (b.hit - (b.vacuumBeats * beat) / 2) / beat;
-    // counted from the start of the piece, the same grid the drums play on
-    for (let k = Math.ceil(half - 1e-6); k * beat < until; k++)
-      clockTick(ctx, out, k * beat, k % 2 === 1);
+  // a clock in the outro: the last few seconds, still on the beat
+  if (on("clock") && b.kind === "arrival") {
+    // never before the hit, and counted on the same grid the drums play on
+    const from = Math.max(b.hit, until - CLOCK_SECONDS) / beat;
+    // echoes three quarters of a beat apart, so they fall neatly between the ticks
+    const room = haunted(ctx, out, beat * 0.75);
+    for (let k = Math.ceil(from - 1e-6); k * beat < until + CLOCK_AFTER; k++)
+      clockTick(ctx, room, k * beat, k % 2 === 1);
   }
   // only after the silence: once the hit has rung out
   if (on("baby")) {

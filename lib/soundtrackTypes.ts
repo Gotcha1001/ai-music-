@@ -1126,7 +1126,8 @@ export const HORROR_FX = [
     blurb: "In the build-up and after the hit",
   },
   { id: "scream", label: "Scream", blurb: "Breaks the silence on the hit" },
-  { id: "clock", label: "Clock tick", blurb: "In time, from mid-silence on" },
+  { id: "clock", label: "Clock tick", blurb: "In time, in the outro" },
+  { id: "tape", label: "Warped voice", blurb: "Slowed talking after the hit" },
 ] as const;
 export type HorrorFxId = (typeof HORROR_FX)[number]["id"];
 const ALL_FX: HorrorFxId[] = HORROR_FX.map((f) => f.id);
