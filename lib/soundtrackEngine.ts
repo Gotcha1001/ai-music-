@@ -2314,7 +2314,11 @@ export function buildGraph(
   // the optional play-along drum beat: with it off, nothing is added to the graph
   if (s.beat && !solo) buildBeat(ctx, s, score, m);
   // the optional horror build-ups: with horror at 0 there are none, and nothing is added
-  if (s.horror > 0.01 && !solo) buildHorror(ctx, s, score, m, samples);
+  if (s.horror > 0.01 && !solo)
+    buildHorror(ctx, s, score, m, {
+      ...samples,
+      speech: words.map((w) => w.forward),
+    });
   // the clear, haunting voices in the vacuum of the build-up (they need the voices layer)
   if (
     s.horror > 0.01 &&
@@ -2367,10 +2371,17 @@ export async function renderSoundtrack(
 
   // the words of the voices layer are whispered by eSpeak first (only when they are wanted)
   let clips: SpeechClip[] = [];
+  // (the warped voice of the scene sounds needs the words too)
+  const warped =
+    !solo &&
+    settings.horror > 0.01 &&
+    settings.horrorFx > 0.01 &&
+    settings.horrorFxSounds.includes("tape");
   if (
-    settings.layers.voices >= 0.01 &&
-    settings.voiceWordMix >= 0.01 &&
-    (!solo || solo === "voices")
+    warped ||
+    (settings.layers.voices >= 0.01 &&
+      settings.voiceWordMix >= 0.01 &&
+      (!solo || solo === "voices"))
   ) {
     try {
       onProgress?.(0.03, "Finding the words");
