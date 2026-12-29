@@ -61,7 +61,7 @@ export interface Buildup {
   strength: number;
   /** Whole length in beats, vacuum included. */
   beats: number;
-  /** Beats of vacuum at the end (2 to 6). */
+  /** Beats of vacuum at the end (2 to 10). */
   vacuumBeats: number;
   stages: BuildupStage[];
   /** How deeply the vacuum sucks the rest of the mix out, 0..1. */
@@ -129,7 +129,7 @@ function make(
   mode: HorrorMode = "halving",
 ): Buildup {
   // a long, empty vacuum: the space before the hit is what makes the hit
-  const vacuumBeats =
+  const baseVacuum =
     mode === "abyss" && beats >= 20
       ? horror >= 0.8
         ? 6
@@ -143,6 +143,11 @@ function make(
         : beats >= 10
           ? 3
           : 2;
+  // the main build-up holds its silence one bar longer (never so long that the climb is lost)
+  const vacuumBeats =
+    kind === "arrival"
+      ? Math.max(baseVacuum, Math.min(baseVacuum + 4, beats - 6))
+      : baseVacuum;
   const start = hit - beats * beat;
   const sub = maxSubdiv(beat);
   const body = beats - vacuumBeats;
