@@ -6,7 +6,13 @@ import type { HorrorFxId } from "@/lib/soundtrackTypes";
 
 /* ---- your recordings in public/sounds ---- */
 
-const SAMPLE_FILES = ["baby", "laugh", "scream"] as const;
+const SAMPLE_FILES = [
+  "baby",
+  "laugh",
+  "scream",
+  "children",
+  "musicbox",
+] as const;
 type SampleName = (typeof SAMPLE_FILES)[number];
 
 export interface Sample {
@@ -60,6 +66,7 @@ function play(
     fadeIn?: number;
     loop?: boolean;
     slowTo?: number;
+    warp?: number;
   },
 ) {
   if (!s || o.max < 0.2) return;
@@ -74,6 +81,17 @@ function play(
   if (o.slowTo) {
     src.playbackRate.setValueAtTime(1, o.t);
     src.playbackRate.linearRampToValueAtTime(o.slowTo, o.t + dur);
+  }
+  // a warped record: the pitch wobbles, wider and wider (`warp` is the widest, in cents)
+  if (o.warp) {
+    const wow = ctx.createOscillator();
+    wow.frequency.value = 0.8;
+    const depth = gainNode(ctx, 0);
+    depth.gain.setValueAtTime(0, o.t);
+    depth.gain.linearRampToValueAtTime(o.warp, o.t + dur);
+    wow.connect(depth).connect(src.detune);
+    wow.start(o.t);
+    wow.stop(o.t + dur);
   }
   const level = o.vel * s.norm;
   const fadeIn = Math.min(o.fadeIn ?? 0.02, dur * 0.8);
@@ -252,6 +270,39 @@ export function playHorrorFx(
     const room = haunted(ctx, out, beat * 0.75);
     for (let k = Math.ceil(from - 1e-6); k * beat < until + CLOCK_AFTER; k++)
       clockTick(ctx, room, k * beat, k % 2 === 1);
+  }
+  // children giggling: just ahead of the first laugh, and again, far off, in the outro
+  if (on("children") && b.kind === "arrival") {
+    const room = haunted(ctx, out);
+    play(ctx, room, samples.children, {
+      t: Math.max(0, b.start + 0.5 * T - 3),
+      max: 6,
+      vel: 0.5,
+      pan: 0.6,
+      fadeIn: 0.3,
+    });
+    play(ctx, room, samples.children, {
+      t: Math.max(b.hit, until - 7),
+      max: 6,
+      vel: 0.22,
+      pan: -0.5,
+      fadeIn: 0.8,
+    });
+  }
+  // the warped voice drifts in a few beats after the hit
+  if (on("tape")) warpedTalk(ctx, out, b.hit + 4 * beat, samples.speech ?? []);
+  // the music box winds down in the outro: slower, lower and more warped as it goes, so
+  // it never has to stay in the key of the piece
+  if (on("musicbox") && b.kind === "arrival") {
+    play(ctx, haunted(ctx, out), samples.musicbox, {
+      t: Math.max(b.hit, until - 12),
+      max: 14,
+      vel: 0.45,
+      pan: 0.2,
+      fadeIn: 1.5,
+      slowTo: 0.68,
+      warp: 120,
+    });
   }
   // only after the silence: once the hit has rung out
   if (on("baby")) {
