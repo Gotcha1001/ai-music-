@@ -541,7 +541,7 @@ export interface BellOpts {
   midi: number;
   vel: number;
   dur: number;
-  /** FM ratio: 3.5 is glassy, 1.4 is music-box-like. */
+  /** FM ratio: 3.5 is glassy, 1.4 is warmer. */
   ratio?: number;
   pan?: number;
 }
@@ -682,47 +682,6 @@ export function cello(ctx: Ctx, out: AudioNode, o: LeadOpts, rng: Rng): void {
   if (o.pan !== undefined) amp.connect(panNode(ctx, o.pan)).connect(out);
   else amp.connect(out);
   stopAt(nodes, o.t + o.dur + rel + 0.1);
-}
-
-/**
- * A music box: a plucked metal tine. A bright, slightly sour set of partials, the
- * lowest one doubled a few cents apart so it wobbles as it rings out, and a tiny
- * tick from the comb.
- */
-export function musicBox(
-  ctx: Ctx,
-  out: AudioNode,
-  o: TineOpts,
-  rng: Rng,
-): void {
-  const f = midiToHz(o.midi);
-  const dest = o.pan === undefined ? out : panNode(ctx, o.pan);
-  if (o.pan !== undefined) dest.connect(out);
-  const nodes: AudioScheduledSourceNode[] = [];
-  const parts: Array<[number, number, number, number]> = [
-    // ratio, level, decay (s), detune (cents)
-    [1, 0.5, 2.6, -4],
-    [1, 0.35, 2.3, 4],
-    [4.02, 0.2, 0.9, 0],
-    [6.27, 0.12, 0.45, 0],
-    [9.8, 0.06, 0.22, 0],
-  ];
-  for (const [ratio, lv, tau, det] of parts) {
-    const hz = f * ratio;
-    if (hz > 12500) continue;
-    const os = oscNode(ctx, "sine", hz, det);
-    const g = gainNode(ctx, 0);
-    percussiveEnv(g.gain, o.t, lv * o.vel, tau, 0.002);
-    os.connect(g).connect(dest);
-    os.start(o.t);
-    os.stop(o.t + tau + 0.1);
-    nodes.push(os);
-  }
-  const nz = noiseSource(ctx, "white", o.t, 0.03, rng);
-  const hp = filterNode(ctx, "highpass", 5000, 0.7);
-  const ng = gainNode(ctx, 0);
-  percussiveEnv(ng.gain, o.t, 0.04 * o.vel, 0.025, 0.0008);
-  nz.connect(hp).connect(ng).connect(dest);
 }
 
 /**

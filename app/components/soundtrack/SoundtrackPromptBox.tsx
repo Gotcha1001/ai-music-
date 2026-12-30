@@ -25,7 +25,7 @@ const EXAMPLES = [
   "A haunting piano in an empty lighthouse",
   "A slow, lonely guitar answering a dying radio",
   "Cold sea at night, something enormous far below",
-  "A music box lullaby that remembers a name",
+  "A lullaby that remembers a name",
 ];
 
 interface Props {
