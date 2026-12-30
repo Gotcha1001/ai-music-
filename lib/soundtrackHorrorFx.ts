@@ -6,13 +6,7 @@ import type { HorrorFxId } from "@/lib/soundtrackTypes";
 
 /* ---- your recordings in public/sounds ---- */
 
-const SAMPLE_FILES = [
-  "baby",
-  "laugh",
-  "scream",
-  "children",
-  "musicbox",
-] as const;
+const SAMPLE_FILES = ["baby", "laugh", "scream", "children", "beware"] as const;
 type SampleName = (typeof SAMPLE_FILES)[number];
 
 export interface Sample {
@@ -77,7 +71,7 @@ function play(
   src.loopEnd = s.buffer.duration;
   const length = s.buffer.duration - s.offset;
   const dur = o.loop ? o.max : Math.min(o.max, length);
-  // a music box running down: the speed (and pitch) sags towards the end
+  // a recording running down: the speed (and pitch) sags towards the end
   if (o.slowTo) {
     src.playbackRate.setValueAtTime(1, o.t);
     src.playbackRate.linearRampToValueAtTime(o.slowTo, o.t + dur);
@@ -171,6 +165,10 @@ function clockTick(ctx: Ctx, out: AudioNode, t: number, tock: boolean): void {
     o.stop(t + len + 0.01);
   }
 }
+
+// when the giggling and the first "beware" may start, in seconds into the piece
+const GIGGLE_AT = 10;
+const BEWARE_FROM = 15;
 
 const TAPE_LEVEL = 0.8; // how loud the warped voice is
 const TAPE_SECONDS = 9;
@@ -271,11 +269,11 @@ export function playHorrorFx(
     for (let k = Math.ceil(from - 1e-6); k * beat < until + CLOCK_AFTER; k++)
       clockTick(ctx, room, k * beat, k % 2 === 1);
   }
-  // children giggling: just ahead of the first laugh, and again, far off, in the outro
+  // children giggling: near the start of the piece, and again, far off, in the outro
   if (on("children") && b.kind === "arrival") {
     const room = haunted(ctx, out);
     play(ctx, room, samples.children, {
-      t: Math.max(0, b.start + 0.5 * T - 3),
+      t: GIGGLE_AT,
       max: 6,
       vel: 0.5,
       pan: 0.6,
@@ -289,21 +287,27 @@ export function playHorrorFx(
       fadeIn: 0.8,
     });
   }
+  // "beware", twice in the long build-up, never before BEWARE_FROM and done before the silence
+  if (on("beware") && b.kind === "arrival" && samples.beware) {
+    const length = samples.beware.buffer.duration - samples.beware.offset;
+    const silence = b.hit - b.vacuumBeats * beat;
+    const first = Math.max(BEWARE_FROM, b.start);
+    const last = silence - length - 1; // a second for the echo
+    const times = [first, first + 0.8 * (last - first)].filter(
+      (t, i) => t <= last && (i === 0 || t >= first + length),
+    );
+    const room = haunted(ctx, out);
+    times.forEach((t, i) =>
+      play(ctx, room, samples.beware, {
+        t,
+        max: length,
+        vel: 0.9,
+        pan: i === 0 ? -0.4 : 0.4,
+      }),
+    );
+  }
   // the warped voice drifts in a few beats after the hit
   if (on("tape")) warpedTalk(ctx, out, b.hit + 4 * beat, samples.speech ?? []);
-  // the music box winds down in the outro: slower, lower and more warped as it goes, so
-  // it never has to stay in the key of the piece
-  if (on("musicbox") && b.kind === "arrival") {
-    play(ctx, haunted(ctx, out), samples.musicbox, {
-      t: Math.max(b.hit, until - 12),
-      max: 14,
-      vel: 0.45,
-      pan: 0.2,
-      fadeIn: 1.5,
-      slowTo: 0.68,
-      warp: 120,
-    });
-  }
   // only after the silence: once the hit has rung out
   if (on("baby")) {
     play(ctx, out, samples.baby, {

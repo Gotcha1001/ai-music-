@@ -229,7 +229,6 @@ export type MotifVoice =
   | "bell"
   | "synth"
   | "cello"
-  | "musicbox"
   | "kalimba"
   | "flute"
   | "voice";
@@ -239,14 +238,9 @@ export const MOTIF_VOICES: ReadonlyArray<{
   blurb: string;
 }> = [
   { id: "piano", label: "Felt piano", blurb: "Soft, slightly out of tune" },
-  { id: "bell", label: "Glass bell", blurb: "FM music box and glass" },
+  { id: "bell", label: "Glass bell", blurb: "FM glass chimes" },
   { id: "synth", label: "Warm lead", blurb: "A slow, singing synth horn" },
   { id: "cello", label: "Solo cello", blurb: "Bowed, woody and mournful" },
-  {
-    id: "musicbox",
-    label: "Music box",
-    blurb: "Plucked metal tines, a little sour",
-  },
   { id: "kalimba", label: "Kalimba", blurb: "Soft, woody thumb piano" },
   { id: "flute", label: "Breathy flute", blurb: "Airy, lonely and cold" },
   {
@@ -1131,13 +1125,9 @@ export const HORROR_FX = [
   {
     id: "children",
     label: "Children",
-    blurb: "Giggles, then faint in the outro",
+    blurb: "Giggles at 0:10, faint in the outro",
   },
-  {
-    id: "musicbox",
-    label: "Music box",
-    blurb: "Warps and winds down in the outro",
-  },
+  { id: "beware", label: "Beware", blurb: "Twice before the silence" },
 ] as const;
 export type HorrorFxId = (typeof HORROR_FX)[number]["id"];
 const ALL_FX: HorrorFxId[] = HORROR_FX.map((f) => f.id);
@@ -1425,13 +1415,13 @@ export const PRESETS: ReadonlyArray<SoundtrackPreset> = [
     label: "Haunted lullaby",
     tag: "Horror nursery style",
     blurb:
-      "A tinkling music box plays a theme that is not quite right, while whispers, scrapes and cold air creep in around it.",
+      "A soft, out-of-tune piano plays a theme that is not quite right, while whispers, scrapes and cold air creep in around it.",
     settings: {
       keyRoot: 7,
       mode: "harmonicMinor",
       tempo: 72,
       arc: "unease",
-      motifVoice: "musicbox",
+      motifVoice: "piano",
       pulseStyle: "arp",
       layers: layers({
         pads: 0.4,
@@ -1607,7 +1597,7 @@ export const PRESETS: ReadonlyArray<SoundtrackPreset> = [
       mode: "phrygian",
       tempo: 60,
       arc: "spiral",
-      motifVoice: "musicbox",
+      motifVoice: "piano",
       pulseStyle: "heartbeat",
       horror: 0.85,
       layers: layers({
@@ -1648,7 +1638,7 @@ export const PRESETS: ReadonlyArray<SoundtrackPreset> = [
       mode: "phrygian",
       tempo: 52,
       arc: "crescendo",
-      motifVoice: "musicbox",
+      motifVoice: "piano",
       pulseStyle: "heartbeat",
       horror: 0.9,
       horrorMode: "abyss",
@@ -1827,7 +1817,14 @@ export function normalizeSettings(raw: unknown): SoundtrackSettings {
     horrorMode: oneOf(raw.horrorMode, HORROR_MODES, d.horrorMode),
     horrorFx: num(raw.horrorFx, 0, 1, 0.7),
     horrorFxSounds: Array.isArray(raw.horrorFxSounds)
-      ? ALL_FX.filter((id) => (raw.horrorFxSounds as unknown[]).includes(id))
+      ? ALL_FX.filter((id) => {
+          const saved = raw.horrorFxSounds as unknown[];
+          // saved while the music box still existed: that is older than "beware"
+          return (
+            saved.includes(id) ||
+            (id === "beware" && saved.includes("musicbox"))
+          );
+        })
       : [...ALL_FX],
     voiceWords:
       typeof raw.voiceWords === "string" ? raw.voiceWords.slice(0, 1500) : "",

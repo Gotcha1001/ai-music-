@@ -107,7 +107,6 @@ import {
   steam,
   stopAt,
   kalimba,
-  musicBox,
   subDrop,
   subSuck,
   sweepParam,
@@ -656,7 +655,6 @@ const MOTIF_GAIN: Record<MotifVoice, number> = {
   bell: 2.9,
   synth: 1.6,
   cello: 1.35,
-  musicbox: 1.5,
   kalimba: 1.7,
   flute: 0.82,
   voice: 2.6,
@@ -753,13 +751,6 @@ const buildMotif: LayerBuilder = (e) => {
           dur: Math.max(1, n.dur * 0.98),
           pan: pan * 0.4,
         },
-        rng,
-      );
-    } else if (voice === "musicbox") {
-      musicBox(
-        ctx,
-        bus,
-        { t: n.t, midi: foldInto(n.midi, 72, 96), vel: n.vel, pan },
         rng,
       );
     } else if (voice === "kalimba") {

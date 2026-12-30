@@ -42,7 +42,7 @@ What makes a haunting melody:
 - Mostly move by step. At most one or two leaps (a 4th or more) in the whole melody, and after a leap step back the other way.
 - Use SILENCE. Every phrase leaves at least 2 beats empty, and the last phrase leaves more. A long held note (4 to 6 beats) is worth more than many short ones.
 - Repeat one note or one rhythm on purpose to make it memorable. Use 2 to 6 notes per phrase.
-- Fit the instrument: a piano or music box can be sparse, delicate and wide. A cello or voice sings long, slow lines. A flute is airy and quiet. A guitar plucks and lets notes ring: simple, lower, with a few repeated notes and long sustained ends.
+- Fit the instrument: a piano can be sparse, delicate and wide. A cello or voice sings long, slow lines. A flute is airy and quiet. A guitar plucks and lets notes ring: simple, lower, with a few repeated notes and long sustained ends.
 - Suit the song around you. Arc: a slow burn needs a theme that can carry a climax (rising line, a clear high point); an elegy is fragile, narrow and falling; unease repeats and stays unresolved. Follow the arc's description for any other shape.
 - Many or loud layers: fewer, longer, clearer notes that sit on top. Few layers: the melody may carry more detail.
 - Much space (reverb): leave wider gaps so notes do not smear. High darkness: stay lower and move in small steps.
@@ -399,7 +399,7 @@ Fields:
 - "note": one or two plain sentences telling the person what you chose and why, in the language they wrote in.
 
 How to choose:
-- The theme is the heart of the piece. Give the layer "motif" a high level (0.8 to 1) and pick the motifVoice that fits the idea: felt piano for lonely and intimate, cello for grief, music box or kalimba for childhood, flute for cold and empty, glass bell for ghostly, ghost voice for the otherworldly.
+- The theme is the heart of the piece. Give the layer "motif" a high level (0.8 to 1) and pick the motifVoice that fits the idea: felt piano for lonely and intimate, cello for grief, kalimba for childhood, flute for cold and empty, glass bell for ghostly, ghost voice for the otherworldly.
 - If the person asks for a guitar, turn "guitarMelody" up (0.6 to 0.9). It answers the theme in the gaps. If the person wants the guitar to carry the tune alone, set "motif" to 0 and the guitar plays the theme itself.
 - "guitarRiff" and "guitarScreech" are aggressive: use them only for tension, rage or horror.
 - Build a clear picture: one or two layers lead, a few support them quietly (0.1 to 0.5), and the rest are 0. Never set everything high. A piece with 6 to 12 active layers is normal.
