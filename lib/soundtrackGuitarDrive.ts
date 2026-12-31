@@ -58,7 +58,7 @@ const eighths = (open: number[], level = 0.85): Ev[] =>
 
 /** [quiet, medium, loud] pattern of one bar, per style. */
 const PATTERNS: Record<
-  GuitarStyle,
+  Exclude<GuitarStyle, "metal">,
   readonly [readonly Ev[], readonly Ev[], readonly Ev[]]
 > = {
   grunge: [
@@ -95,6 +95,30 @@ const PATTERNS: Record<
     ],
   ],
 };
+
+/* METAL: a written riff, one character per fast note.
+   X = power chord on the chord's root, x = palm-muted root,
+   1..7 = that many scale steps above the root, - = let the note before it last */
+const RIFFS = [
+  "X-xxx-xxX-xx4-2-", // gallop
+  "Xxx3xx2xXxx4x3x2", // pedal note with a melody on top
+  "X-xx5-xx4-xx2-1-", // falling answer
+  "Xxxx2xxx3xxx4x5-", // climbing
+];
+const TURNAROUNDS = [
+  "X-X-xxxx76543211",
+  "xx2x3x4x5x4x3x2x",
+  "X-4-X-3-X-2-1234",
+];
+
+/** Semitones from the chord root up to each of the next seven notes of the scale. */
+function scaleSteps(score: Score, root: number): number[] {
+  const inKey = new Set(score.scale.map((i) => mod(score.tonicPc + i, 12)));
+  const steps = [0];
+  for (let i = 1; steps.length < 8 && i <= 24; i++)
+    if (inKey.has(mod(root + i, 12))) steps.push(i);
+  return steps;
+}
 
 /**
  * The crescendo both guitars follow, 0..1: almost silent at the start, rising all the way
@@ -173,6 +197,8 @@ export function planGuitarDrive(
   const rootOf = (t: number) => 40 + mod(chordAt(t).rootPc - 40, 12);
   const peaks = score.arrivals.filter((a) => a.strength >= 0.45);
   let hits: DriveHit[] = [];
+  // which riff opens the song: the same for the same seed
+  const first = makeRng(`${o.seed}:metalRiff`).pick([0, 1, 2, 3]);
 
   const base = (
     t: number,
@@ -206,7 +232,49 @@ export function planGuitarDrive(
     const root = rootOf(t0 + 1e-6);
     const tier = p < 0.35 ? 0 : p < 0.7 ? 1 : 2;
 
-    const pattern = PATTERNS[o.style][tier];
+    if (o.style === "metal") {
+      // fast at any tempo: slow pieces play twice as many notes to the beat
+      const perBeat = score.beat / 4 > 0.14 ? 8 : 4;
+      const step = score.beat / perBeat;
+      const n = Math.round(score.bar / step);
+      for (let i = 0; i < n; ) {
+        // the song form: riff, riff, riff, turnaround; a new riff every 16 bars
+        const at = b * n + i;
+        const unit = Math.floor(at / 16);
+        const part = Math.floor(b / 16) % 2;
+        const riff =
+          unit % 4 === 3
+            ? TURNAROUNDS[(first + part) % TURNAROUNDS.length]
+            : RIFFS[(first + part) % RIFFS.length];
+        const c = riff[at % 16];
+        let len = 1;
+        while (i + len < n && riff[(at + len) % 16] === "-") len++;
+        const t = t0 + i * step;
+        i += len;
+        // quiet passages keep the same riff, at half the speed
+        if (c === "-" || (tier === 0 && at % 2 === 1)) continue;
+        const r = rootOf(t + 1e-6);
+        const accent = c === "X";
+        const degree = Number(c) || 0;
+        const b0 = base(t, p);
+        hits.push({
+          ...b0,
+          kind: "chord",
+          dur: step * (tier === 0 ? 2 : len),
+          midi: r + scaleSteps(score, r)[degree],
+          level: b0.level * (accent ? 1.2 : degree ? 0.95 : 0.82),
+          mute: accent ? 0.2 : degree ? 0.6 : 0.95,
+          octave: accent && p > 0.45,
+          fifth: accent,
+          choke: false,
+          pan: rng.range(-0.12, 0.12),
+          glide: 0,
+          cut: false,
+        });
+      }
+    }
+
+    const pattern = o.style === "metal" ? [] : PATTERNS[o.style][tier];
     for (const [s, len, k, f] of pattern) {
       // every bar opens on a ringing power chord, however quiet the piece is
       const kind: Kind = s === 0 ? "open" : k;
@@ -219,9 +287,7 @@ export function planGuitarDrive(
         // an open chord rings on until the next open chord (or the end of the bar)
         dur: open
           ? slot *
-            ((PATTERNS[o.style][tier].find(
-              ([s2, , k2]) => s2 > s && k2 === "open",
-            )?.[0] ?? 8) -
+            ((pattern.find(([s2, , k2]) => s2 > s && k2 === "open")?.[0] ?? 8) -
               s)
           : slot * len * 0.9,
         midi: root,
@@ -344,7 +410,10 @@ export function planGuitarDrive(
     });
     booms.push(big(root, 1.2, -0.1), big(root + 12, 0.75, 0.1));
     // a feedback squeal climbs over the last two bars and is cut dead on the hit
-    if (o.style !== "driving" && a.t - 2 * score.bar > 0)
+    if (
+      (o.style === "grunge" || o.style === "chaos") &&
+      a.t - 2 * score.bar > 0
+    )
       booms.push({
         ...base(a.t - 2 * score.bar, 1),
         kind: "screech",

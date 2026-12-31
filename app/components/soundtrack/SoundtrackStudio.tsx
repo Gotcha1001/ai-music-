@@ -934,7 +934,7 @@ export function SoundtrackStudio() {
             label="Guitar style"
             hint="Picking a style turns the Driving guitar on. It starts almost silent, swells with the crescendo and explodes on the peak."
           >
-            <div className="grid gap-2 sm:grid-cols-3">
+            <div className="grid gap-2 sm:grid-cols-2">
               {GUITAR_STYLES.map((v) => (
                 <Tile
                   key={v.id}
