@@ -149,7 +149,7 @@ const CAL_DB: Record<LayerId, number> = {
   pads: -9,
   drone: -27,
   subs: -20,
-  bassline: -22,
+  bassline: -14,
   pulse: -15,
   motif: -22,
   bells: -18,
@@ -168,7 +168,7 @@ const CAL_DB: Record<LayerId, number> = {
   guitarScreech: -23,
   guitarMelody: -13,
   guitarRiff: -24,
-  guitarDrive: -15,
+  guitarDrive: -10,
   air: -16,
 };
 const cal = (id: LayerId) => Math.pow(10, CAL_DB[id] / 20);
@@ -1992,13 +1992,10 @@ const buildGuitarDrive: LayerBuilder = (e) => {
   const rng = e.rng("guitarDrive");
   // tight and present: far less wash than the haunting melody, so the chords stay crisp
   const bus = e.bus("guitarDrive", { rev: 0.18, dly: 0.06 });
-  // with the Riff build-up on, its build-up, explosion and the silence after it stay clear
-  const eps = s.layers.guitarRiff >= 0.01 ? planGuitarEpisodes(score) : [];
   for (const h of planGuitarDrive(score, {
     seed: s.seed,
     style: s.guitarStyle,
   })) {
-    if (inGuitarEpisode(eps, h.t, 1)) continue;
     if (h.kind === "screech") {
       guitarScreech(
         ctx,
