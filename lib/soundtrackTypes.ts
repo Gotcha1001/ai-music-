@@ -251,7 +251,7 @@ export const MOTIF_VOICES: ReadonlyArray<{
 ];
 
 /** What the Driving guitar layer plays. All of them follow the arc: soft and muted when it is quiet, open and huge at the climax. */
-export type GuitarStyle = "grunge" | "driving" | "chaos";
+export type GuitarStyle = "grunge" | "driving" | "chaos" | "metal";
 export const GUITAR_STYLES: ReadonlyArray<{
   id: GuitarStyle;
   label: string;
@@ -274,6 +274,12 @@ export const GUITAR_STYLES: ReadonlyArray<{
     label: "Chaos",
     blurb:
       "The driving chug plus dissonant tremolo bursts, stabs and dive-bomb screeches that get denser the closer it gets to the climax",
+  },
+  {
+    id: "metal",
+    label: "Metal riff",
+    blurb:
+      "A fast riff in your key that follows the chords: galloping muted notes, melody runs and a turnaround",
   },
 ];
 
