@@ -313,14 +313,14 @@ export function playHorrorFx(
     play(ctx, out, samples.baby, {
       t: b.hit + 2.5,
       max: 4,
-      vel: 0.52,
+      vel: 0.29,
       pan: 0.25,
       fadeIn: 0.2,
     });
     play(ctx, out, samples.baby, {
       t: b.hit + 8,
       max: 4,
-      vel: 0.22,
+      vel: 0.16,
       pan: -0.7,
       fadeIn: 0.2,
     });

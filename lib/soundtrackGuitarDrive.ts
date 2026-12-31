@@ -12,8 +12,7 @@
 //    holds its breath; ON the peak it explodes in a huge power chord that is stopped dead;
 //  - Chaos adds dissonant tremolo-picked bursts, stabs and dive-bomb screeches that get denser
 //    the closer it gets to the climax;
-//  - it keeps out of the vacuum of a horror build-up, and out of a Riff build-up episode (that
-//    layer owns those moments).
+//  - it keeps out of the vacuum of a horror build-up (it plays on under a Riff build-up).
 // Every note is a note of the chord or one of a few deliberate dissonances (Chaos only).
 import { clamp, lerp, makeRng, mod } from "@/lib/soundtrackMath";
 import type { Score } from "@/lib/soundtrackScore";
@@ -128,6 +127,31 @@ export function guitarSwell(score: Score): (t: number) => number {
       from = end + score.bar;
     }
     return 1;
+  };
+}
+
+// soft for the first 30 seconds, then a slow climb that stops at MAX_LEVEL
+const SOFT_UNTIL = 30;
+const START_LEVEL = 0.06;
+const SOFT_LEVEL = 0.14;
+// the ceiling for every later wave, the big hit included
+const MAX_LEVEL = 0.35;
+
+function guitarEntrance(score: Score): (t: number) => number {
+  const swell = guitarSwell(score);
+  const peak = score.buildups[0]?.hit ?? score.duration * 0.8;
+  const soft = Math.min(SOFT_UNTIL, peak * 0.4);
+  return (t) => {
+    if (t < soft) {
+      return START_LEVEL + (SOFT_LEVEL - START_LEVEL) * (t / soft);
+    }
+    if (t < peak) {
+      return Math.min(
+        MAX_LEVEL,
+        SOFT_LEVEL + (1 - SOFT_LEVEL) * ((t - soft) / (peak - soft)),
+      );
+    }
+    return MAX_LEVEL * Math.max(0.5, swell(t));
   };
 }
 
@@ -360,11 +384,11 @@ export function planGuitarDrive(
     windows.push([bu.hit - bu.vacuumBeats * score.beat, bu.hit]);
   hits = hits.filter((h) => !windows.some(([w0, w1]) => h.t >= w0 && h.t < w1));
   hits.push(...booms);
-  const swell = guitarSwell(score);
+  const entrance = guitarEntrance(score);
   return hits
     .sort((a, b) => a.t - b.t)
     .map((h) => ({
       ...h,
-      level: h.level * swell(h.t),
+      level: h.level * entrance(h.t),
     }));
 }
