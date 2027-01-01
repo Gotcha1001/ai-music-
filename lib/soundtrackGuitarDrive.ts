@@ -96,28 +96,30 @@ const PATTERNS: Record<
   ],
 };
 
-/* METAL: a written riff, one character per fast note.
-   X = power chord on the chord's root, x = palm-muted root,
-   1..7 = that many scale steps above the root, - = let the note before it last */
+/* METAL: groove riffs in the early-90s style, one character per fast note.
+   X = power chord on the chord's root, x = palm-muted low root,
+   1..7 = a blues run above the root (third, fourth, flat five, fifth, seventh, octave,
+   octave + third), - = let the note before it last, . = stop dead (the groove is in the gaps) */
 const RIFFS = [
-  "X-xxx-xxX-xx4-2-", // gallop
-  "Xxx3xx2xXxx4x3x2", // pedal note with a melody on top
-  "X-xx5-xx4-xx2-1-", // falling answer
-  "Xxxx2xxx3xxx4x5-", // climbing
+  "xx1x2x3x4x2x1xx-xx1x2x3x5-4-3-2-", // climbing run over the low string
+  "X-.xx.xx.X-.x3-2X-.xx.xx.6-5-3-2", // stop-start groove
+  "x-xxx-xx6543x-x-x-xxx-xx1234X-..", // gallop into a run
+  "X--.xxx.X--.x4-3xx.xx.xxX-6-4-32", // half-time stomp
 ];
 const TURNAROUNDS = [
-  "X-X-xxxx76543211",
-  "xx2x3x4x5x4x3x2x",
-  "X-4-X-3-X-2-1234",
+  "X-..X-..65432131",
+  "X-.X-.X-12345-6-",
+  "xxxx.3-2xxxx.4-5",
 ];
 
-/** Semitones from the chord root up to each of the next seven notes of the scale. */
-function scaleSteps(score: Score, root: number): number[] {
+/** The run's notes in semitones above the root: third and seventh follow the key. */
+function bluesSteps(score: Score, root: number): number[] {
   const inKey = new Set(score.scale.map((i) => mod(score.tonicPc + i, 12)));
-  const steps = [0];
-  for (let i = 1; steps.length < 8 && i <= 24; i++)
-    if (inKey.has(mod(root + i, 12))) steps.push(i);
-  return steps;
+  const pick = (a: number, b: number) =>
+    !inKey.has(mod(root + a, 12)) && inKey.has(mod(root + b, 12)) ? b : a;
+  const third = pick(3, 4);
+  // the flat five is the passing "blue" note, in key or not
+  return [0, third, 5, 6, 7, pick(10, 11), 12, 12 + third];
 }
 
 /**
@@ -242,18 +244,21 @@ export function planGuitarDrive(
         const at = b * n + i;
         const unit = Math.floor(at / 16);
         const part = Math.floor(b / 16) % 2;
-        const riff =
-          unit % 4 === 3
-            ? TURNAROUNDS[(first + part) % TURNAROUNDS.length]
-            : RIFFS[(first + part) % RIFFS.length];
-        const c = riff[at % 16];
+        const turn = unit % 4 === 3;
+        const riff = turn
+          ? TURNAROUNDS[(first + part) % TURNAROUNDS.length]
+          : RIFFS[(first + part) % RIFFS.length];
+        // a riff is two units long, a turnaround one
+        const from = turn ? 0 : (unit % 2) * 16;
+        const c = riff[from + (at % 16)];
         let len = 1;
-        while (i + len < n && riff[(at + len) % 16] === "-") len++;
+        while (i + len < n && riff[from + ((at + len) % 16)] === "-") len++;
         const t = t0 + i * step;
         i += len;
         // quiet passages keep the same riff, at half the speed
-        if (c === "-" || (tier === 0 && at % 2 === 1)) continue;
-        const r = rootOf(t + 1e-6);
+        if (c === "-" || c === "." || (tier === 0 && at % 2 === 1)) continue;
+        // drop tuning: the low root can reach down to D
+        const r = rootOf(t + 1e-6) - (rootOf(t + 1e-6) >= 50 ? 12 : 0);
         const accent = c === "X";
         const degree = Number(c) || 0;
         const b0 = base(t, p);
@@ -261,9 +266,9 @@ export function planGuitarDrive(
           ...b0,
           kind: "chord",
           dur: step * (tier === 0 ? 2 : len),
-          midi: r + scaleSteps(score, r)[degree],
-          level: b0.level * (accent ? 1.2 : degree ? 0.95 : 0.82),
-          mute: accent ? 0.2 : degree ? 0.6 : 0.95,
+          midi: r + bluesSteps(score, r)[degree],
+          level: b0.level * (accent ? 4 : degree ? 3.2 : 2.8),
+          mute: accent ? 0.55 : degree ? 0.6 : 0.95,
           octave: accent && p > 0.45,
           fifth: accent,
           choke: false,
@@ -271,6 +276,24 @@ export function planGuitarDrive(
           glide: 0,
           cut: false,
         });
+        // a squealing harmonic on the last note of every other turnaround
+        if (turn && at % 16 === 14 && unit % 8 === 7 && p > 0.35)
+          hits.push({
+            ...base(t, p),
+            kind: "screech",
+            dur: 0.9,
+            midi: 76 + mod(r + 7 - 76, 12),
+            level: 0.22,
+            drive: 1,
+            mute: 0,
+            cutoff: 5200,
+            octave: false,
+            fifth: false,
+            choke: false,
+            pan: 0.2,
+            glide: 5,
+            cut: false,
+          });
       }
     }
 

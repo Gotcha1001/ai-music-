@@ -279,7 +279,7 @@ export const GUITAR_STYLES: ReadonlyArray<{
     id: "metal",
     label: "Metal riff",
     blurb:
-      "A fast riff in your key that follows the chords: galloping muted notes, melody runs and a turnaround",
+      "Groove metal on your chords: tight low chugs, sudden stops, bluesy runs and squealing harmonics",
   },
 ];
 
